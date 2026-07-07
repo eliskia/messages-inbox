@@ -29,7 +29,7 @@ function DraftChip() {
 
 export default function Sidebar({
   conversations, filter, setFilter, search, setSearch,
-  selectedGuid, onSelect, onArchive, onUnarchive, onOpenPrompts, counts, aiBusy,
+  selectedGuid, onSelect, onArchive, onUnarchive, onArchiveAll, onOpenPrompts, counts, aiBusy,
 }) {
   // Incrementally reveal rows as the user scrolls so an archive of 1000+
   // conversations doesn't mount (and fire a contact-photo lookup) all at once.
@@ -157,9 +157,21 @@ export default function Sidebar({
       </div>
 
       <div className="list-footer">
-        {filter === 'inbox'
-          ? `${counts.inbox.toLocaleString()} conversation${counts.inbox === 1 ? '' : 's'}${counts.unread ? ` · ${counts.unread} unread` : ''}`
-          : `${counts.archived.toLocaleString()} archived`}
+        <span>
+          {filter === 'inbox'
+            ? `${counts.inbox.toLocaleString()} conversation${counts.inbox === 1 ? '' : 's'}${counts.unread ? ` · ${counts.unread} unread` : ''}`
+            : `${counts.archived.toLocaleString()} archived`}
+        </span>
+        {filter === 'inbox' && conversations.length > 0 && onArchiveAll && (
+          <button
+            className="archive-all-btn"
+            title={search.trim() ? 'Archive all conversations matching the search' : 'Archive every conversation in the Inbox (⌘⇧K)'}
+            onClick={onArchiveAll}
+          >
+            <ArchiveGlyph size={13} />
+            Archive All
+          </button>
+        )}
       </div>
     </div>
   );

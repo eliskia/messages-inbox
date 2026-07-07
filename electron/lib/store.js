@@ -67,6 +67,17 @@ class Store {
     this._save();
   }
 
+  // Bulk-archive many chats in a single write (fast path for "Archive All").
+  archiveMany(guids, now) {
+    for (const g of guids || []) {
+      const r = this._rec(g);
+      r.archivedAt = now;
+      if (r.lastOpenedAt == null) r.lastOpenedAt = now; // don't resurface as unread
+    }
+    this._save();
+    return (guids || []).length;
+  }
+
   markOpened(guid, now) {
     this._rec(guid).lastOpenedAt = now;
     this._save();

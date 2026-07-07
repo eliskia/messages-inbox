@@ -192,6 +192,25 @@ export default function App() {
     await refreshConvos();
   }, [refreshConvos]);
 
+  // Archive every conversation currently visible in the inbox (respects the
+  // active search filter). Threads auto-return to the inbox when someone sends
+  // a new message, so this is a safe "clear the decks" action.
+  const archiveAll = useCallback(async () => {
+    const targets = visibleRef.current.filter((c) => !c.archived);
+    if (!targets.length) return;
+    const n = targets.length;
+    const label = search.trim() ? `${n} conversation${n === 1 ? '' : 's'} matching “${search.trim()}”` : `all ${n} conversation${n === 1 ? '' : 's'}`;
+    if (!window.confirm(`Archive ${label}? Any thread will pop back to the Inbox automatically when someone new-messages you.`)) return;
+    const guids = targets.map((c) => c.guid);
+    // Optimistic: clear them from the inbox immediately.
+    setConvos((prev) => prev.map((x) => (guids.includes(x.guid) ? { ...x, archived: true } : x)));
+    setSelectedGuid(null);
+    setMessages([]);
+    await window.api.archiveMany(guids);
+    await refreshConvos();
+    showToast(`Archived ${n} conversation${n === 1 ? '' : 's'}`);
+  }, [search, refreshConvos, showToast]);
+
   const send = useCallback(async (c, text) => {
     setDraft(null); // sending consumes the draft
     const opt = { id: -Date.now(), guid: 'opt-' + Date.now(), date: Date.now(), fromMe: true, text, service: c.service, sender: 'Me', attachments: [], reactions: [], pending: true };
@@ -216,6 +235,7 @@ export default function App() {
         const c = selectedRef.current;
         if (c) archive(c);
       }),
+      window.api.on('archive-all', () => { archiveAll(); }),
       window.api.on('toggle-archived-view', () => {
         setFilter((f) => (f === 'inbox' ? 'archived' : 'inbox'));
       }),
@@ -230,7 +250,7 @@ export default function App() {
       }),
     ];
     return () => offs.forEach((off) => off && off());
-  }, [archive, refreshConvos]);
+  }, [archive, archiveAll, refreshConvos]);
 
   // keep selectedRef current for the menu handlers
   useEffect(() => { selectedRef.current = selected; }, [selected]);
@@ -345,6 +365,7 @@ export default function App() {
         onSelect={selectConvo}
         onArchive={archive}
         onUnarchive={unarchive}
+        onArchiveAll={archiveAll}
         onOpenPrompts={() => setShowPrompts(true)}
         aiBusy={aiBusy}
         counts={counts}

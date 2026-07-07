@@ -11,6 +11,9 @@ const { sendMessage } = require('./lib/send');
 const { getContactImage } = require('./lib/contacts');
 const { AiStore, REFLECT_EVERY } = require('./lib/aistore');
 const ai = require('./lib/ai');
+const shortcuts = require('./lib/shortcuts');
+
+let keys = shortcuts.DEFAULTS; // populated from userData on app ready
 
 // When run from source (`electron .`) the app would otherwise show as
 // "Electron" with the default icon. Force the real identity.
@@ -72,29 +75,34 @@ function buildMenu() {
       submenu: [
         {
           label: 'Archive Conversation',
-          accelerator: 'CmdOrCtrl+Shift+E',
+          accelerator: keys.archiveConversation,
           click: () => win && win.webContents.send('archive-current'),
         },
         {
+          label: 'Archive All in Inbox',
+          accelerator: keys.archiveAll,
+          click: () => win && win.webContents.send('archive-all'),
+        },
+        {
           label: 'Mark Read',
-          accelerator: 'CmdOrCtrl+Shift+R',
+          accelerator: keys.markRead,
           click: () => win && win.webContents.send('mark-read-current'),
         },
         { type: 'separator' },
         {
           label: 'Next Conversation',
-          accelerator: 'CmdOrCtrl+Down',
+          accelerator: keys.nextConversation,
           click: () => win && win.webContents.send('nav', 1),
         },
         {
           label: 'Previous Conversation',
-          accelerator: 'CmdOrCtrl+Up',
+          accelerator: keys.prevConversation,
           click: () => win && win.webContents.send('nav', -1),
         },
         { type: 'separator' },
         {
           label: 'Open in Messages',
-          accelerator: 'CmdOrCtrl+Shift+A',
+          accelerator: keys.openInMessages,
           click: () => win && win.webContents.send('open-in-messages'),
         },
         {
@@ -112,6 +120,7 @@ function buildMenu() {
 app.whenReady().then(() => {
   store = new Store(path.join(app.getPath('userData'), 'inbox-store.json'));
   aiStore = new AiStore(app.getPath('userData'));
+  keys = shortcuts.load(app.getPath('userData'));
   aiStatus.hasKey = ai.hasKey();
   // Custom dock icon when launched from source (the packaged build already
   // has its icns baked into the bundle).
@@ -235,6 +244,12 @@ async function captureArchiveSignal(guid) {
 ipcMain.handle('chat:unarchive', async (_e, guid) => {
   store.unarchive(guid);
   return true;
+});
+
+ipcMain.handle('chat:archiveMany', async (_e, guids) => {
+  const n = store.archiveMany(guids, Date.now());
+  if (aiStore) for (const g of guids || []) aiStore.clearUrgent(g);
+  return { ok: true, count: n };
 });
 
 ipcMain.handle('message:send', async (_e, payload) => {

@@ -301,10 +301,21 @@ body.win-blurred .convo.selected .avatar.group .g-tile { box-shadow: 0 0 0 2px v
 
 /* Status footer (like Mail): quiet, always-visible totals. */
 .list-footer {
-  padding: 8px 10px; text-align: center;
+  padding: 6px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
   font-size: var(--t-micro); color: var(--text-tertiary); font-variant-numeric: tabular-nums;
   border-top: 1px solid var(--separator);
 }
+.archive-all-btn {
+  -webkit-app-region: no-drag;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 9px; border: none; border-radius: 7px;
+  background: transparent; color: var(--text-secondary);
+  font-size: var(--t-micro); font-weight: 550; cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.archive-all-btn:hover { background: var(--hover); color: var(--text-primary); }
+.archive-all-btn:active { transform: translateY(0.5px); }
 
 /* ===================== Main / thread ===================== */
 /* The conversation IS the pane. Header and composer float over it. */
